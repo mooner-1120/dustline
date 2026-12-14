@@ -182,13 +182,13 @@ const WEP=[
  {m:'h',name:'머신 피스톨',tag:'초고속 연사 · 탄 퍼짐 큼',dmg:11,rate:.045,mag:25,res:250,spread:.05,auto:1,rel:1.1,kick:.006,spd:1.15,sn:SN.smg},
  {m:'i',name:'펄스 피스톨',tag:'배터리 자동 충전 · 재장전 없음',dmg:26,rate:.17,mag:15,regen:5,spread:.008,rel:0,kick:.02,col:0x8a7bff,sn:SN.pis,tone:[900,400,.1,.08,'square']},
  {m:'j',name:'크라이오 리피터',tag:'맞은 적을 느리게 만듦',dmg:16,rate:.085,mag:45,res:225,spread:.02,auto:1,rel:1.7,kick:.008,slow:1.8,col:0x9be8ff,sn:SN.smg,tone:[1500,700,.06,.05,'sine']},
- {m:'k',name:'그레네이드 런처',tag:'착탄 지점 폭발 (자신도 피해)',dmg:90,rate:.9,mag:6,res:30,spread:.012,rel:2.4,kick:.08,boom:4.5,col:0xffa040,w:.06,sn:SN.gl},
+ {m:'k',name:'그레네이드 런처',tag:'포물선으로 날아가는 유탄 · 착탄 시 폭발 (자신도 피해)',proj:22,grav:9,dmg:90,rate:.9,mag:6,res:30,spread:.012,rel:2.4,kick:.08,boom:4.5,col:0xffa040,w:.06,sn:SN.gl},
  {m:'l',name:'스캐터건',tag:'산탄 9발',dmg:13,pel:9,rate:.8,mag:6,res:42,spread:.065,rel:1.9,kick:.05,sn:SN.sg},
  {m:'m',name:'더블 배럴',tag:'산탄 14발 · 두 발 장전',dmg:15,pel:14,rate:.3,mag:2,res:40,spread:.1,rel:1.6,kick:.1,sn:SN.sg},
  {m:'n',name:'미니건',tag:'누를수록 빨라짐 · 이동 느림',dmg:16,rate:.15,spin:1,mag:120,res:360,spread:.04,auto:1,rel:3.4,kick:.005,spd:.75,sn:SN.ar},
  {m:'o',name:'오토 샷건',tag:'연사 산탄',dmg:10,pel:7,rate:.22,auto:1,mag:10,res:60,spread:.075,rel:2.2,kick:.035,sn:SN.sg},
  {m:'p',name:'DMR',tag:'정밀 반자동 · 약점 2.2배',dmg:55,rate:.3,mag:12,res:72,spread:.01,ads:.001,rel:1.9,kick:.035,crit:2.2,zoom:40,sn:SN.hvy},
- {m:'q',name:'로켓 런처',tag:'대형 폭발 (자신도 피해)',dmg:170,rate:1.4,mag:1,res:14,spread:.004,rel:1.9,kick:.12,boom:6.5,spd:.85,col:0xff7a30,w:.09,sn:SN.gl},
+ {m:'q',name:'로켓 런처',tag:'느리게 날아가는 로켓 · 대형 폭발 (자신도 피해)',proj:26,dmg:170,rate:1.4,mag:1,res:14,spread:.004,rel:1.9,kick:.12,boom:6.5,spd:.85,col:0xff7a30,w:.09,sn:SN.gl},
  {m:'r',name:'레이저 빔',tag:'끊김 없는 광선 · 배터리 충전',dmg:7,rate:.03,auto:1,mag:100,regen:22,spread:0,rel:0,kick:.0015,crit:1.5,col:0xff4a4a,w:.04,tone:[1400,1100,.05,.03,'sawtooth']}];
 const gm=new THREE.MeshStandardMaterial({color:0x2c2e35,metalness:.7,roughness:.4}),
       ga=new THREE.MeshStandardMaterial({color:0xff7a2e,roughness:.5,emissive:0x2a0c00}),
@@ -235,6 +235,8 @@ function updateFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.life-=dt;
 // ---------- enemies ----------
 const eyeM=new THREE.MeshStandardMaterial({color:0xff2a1a,emissive:0xff2a1a,emissiveIntensity:2});
 const darkM=new THREE.MeshStandardMaterial({color:0x2a2a30,metalness:.6,roughness:.5});
+const rockets=[],rkGeo=new THREE.CylinderGeometry(.07,.07,.5,8).rotateX(Math.PI/2),gnGeo=new THREE.SphereGeometry(.11,10,8),
+  rkMat=new THREE.MeshStandardMaterial({color:0xff7a30,emissive:0xff5010,emissiveIntensity:1.5}),gnMat=new THREE.MeshStandardMaterial({color:0x4a5a3a,emissive:0x331a00});
 const enemies=[],shots=[],pickups=[],corpses=[],ASSET={},hitM=new THREE.MeshBasicMaterial({visible:false});
 function mk(parent,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
 function spawnEnemy(type,x,z,kind){
@@ -312,7 +314,7 @@ let wi=0,ammo=[],res=[],burstN=0,burstT=0,spin=0,slotT=0,cool=0,reloadT=0,firing
 const keys={};
 function reset(){
   enemies.concat(corpses.map(c=>c.e)).forEach(disposeE);enemies.length=corpses.length=0;
-  shots.forEach(s=>scene.remove(s.m));shots.length=0;pickups.forEach(p=>scene.remove(p.m));pickups.length=0;
+  shots.forEach(s=>scene.remove(s.m));shots.length=0;rockets.forEach(r=>scene.remove(r.m));rockets.length=0;pickups.forEach(p=>scene.remove(p.m));pickups.length=0;
   Object.assign(PK,{dmg:1,rate:1,mag:1,rel:1,spd:1,leech:0,spread:1,crit:0,boom:1,self:1,combo:0,drop:0});for(const k in PC)delete PC[k];WEP.forEach((w,i)=>UL[i]=1);
   Object.assign(P,{max:100,vy:0,yaw:0,pitch:0,hp:100,slideT:0,slideCd:0,camH:1.62});P.pos.set(0,0,0);P.vel.set(0,0,0);
   Object.assign(G,{scrap:0,wave:0,toSpawn:0,spawnT:0,inter:1.5,score:0,kills:0,combo:0,comboT:0,bestCombo:0});
@@ -347,6 +349,8 @@ function shoot(chain){
     hitAny=true;crit=crit||c;burst(h.point,w.slow?0x9be8ff:c?0xff4020:0xfff0c0,4,3,.3,1)};
   for(let k=0;k<(w.pel||1);k++){
     const d=fwd.clone().addScaledVector(rgt,rand(-sp,sp)).addScaledVector(upv,rand(-sp,sp)).normalize();
+    if(w.proj){const m=new THREE.Mesh(w.grav?gnGeo:rkGeo,w.grav?gnMat:rkMat);m.position.copy(camera.position).addScaledVector(d,.6).addScaledVector(upv,-.15);scene.add(m);
+      rockets.push({m,v:d.clone().multiplyScalar(w.proj),grav:w.grav||0,life:6,ex:{dmg:w.dmg*PK.dmg*(1+.12*glv(wi)),boom:w.boom*PK.boom},self:.3*PK.self});continue}
     ray.set(camera.position,d);ray.far=250;const hs=ray.intersectObjects(targets,true);
     let h=hs[0];
     if(w.pierce){const seen=new Set();h=null;for(const x of hs){const e=x.object.userData.enemy;if(!e){h=x;break}if(!seen.has(e)){seen.add(e);hitE(e,x)}}}
@@ -495,6 +499,10 @@ function update(dt){
     }
     if(e.flash>0||e.kind=='bomber'){e.flash=Math.max(0,e.flash-dt*6);const f=e.flash*.8,gl=e.kind=='bomber'?.55+.45*Math.sin(e.t*(dist<8?24:9)):0;e.mats.forEach(m=>m.emissive.setRGB(f+gl,f+gl*.12,f))}
   }
+  for(let i=rockets.length-1;i>=0;i--){const r=rockets[i],p=r.m.position;r.life-=dt;r.v.y-=r.grav*dt;
+    const sp=r.v.length();ray.set(p,tmp.copy(r.v).normalize());ray.far=sp*dt+.1;const h=ray.intersectObjects(solids.concat(enemies.map(e=>e.g)),true)[0];
+    if(h||r.life<=0){explode(h?h.point.addScaledVector(tmp,-.3):p.clone(),r.ex,r.self);scene.remove(r.m);rockets.splice(i,1);continue}
+    p.addScaledVector(r.v,dt);r.m.lookAt(tmp.copy(p).add(r.v));if(Math.random()<.7)burst(p,r.grav?0x8a7a6a:0xffb060,1,.4,.35,.3)}
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.m.position.addScaledVector(s.v,dt);
     const hit=s.m.position.distanceTo(camera.position)<.65||s.m.position.distanceTo(tmp.set(P.pos.x,P.pos.y+.8,P.pos.z))<.6;
     if(hit)hurt(s.dmg||9,s.from);if(hit||s.life<=0||inBox(s.m.position)){if(!hit)burst(s.m.position,0xff4020,5,2,.3);scene.remove(s.m);s.m.geometry.dispose();shots.splice(i,1)}}
