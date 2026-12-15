@@ -27,7 +27,7 @@ canvas{display:block}
 #bossb{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(560px,56vw);text-align:center}#bossn{font-weight:700;font-size:18px;color:#ffb36b}
 #bossbar{height:14px;background:#0008;border:1px solid #fff5;margin-top:4px}#bossf{height:100%;background:#ff3a2a;transition:width .1s}
 #gup{margin-top:22px;text-align:left;background:#0006;padding:14px 16px}#gup h3{margin:0 0 6px;font-size:18px;color:#ffb36b}
-.gu{padding:8px 0}.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:6px}
+.gu{padding:10px 0;border-top:1px solid #fff2}.lvrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}.lvrow small{display:block;opacity:.6;font-size:12px}.lvrow button{font-size:15px;padding:10px 16px}.lvrow button:disabled{cursor:not-allowed}.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;margin-top:6px}
 .chips button{font:500 14px 'Chakra Petch',sans-serif;padding:8px 10px;text-align:left;background:#0006;color:#fff1e0;border:1px solid #fff4;cursor:pointer}.chips button.on{border-color:#ff7a2e;background:#ff7a2e33}
 .chips button:disabled{cursor:not-allowed}.chips b{display:block}.chips small{display:block;font-size:12px;opacity:.7;line-height:1.3;margin-top:2px}
 #set{position:fixed;inset:0;background:#1d1426f2;display:flex;overflow-y:auto;z-index:5}#set[hidden]{display:none}
@@ -67,7 +67,7 @@ button:hover{background:#ffa05c}button:disabled{opacity:.6;cursor:wait}button:fo
 </div>
 <div id="scope"></div>
 <div id="vig"></div>
-<div id="perk" hidden><div class="box"><h2 id="perkh">강화 선택</h2><div class="lab">부품으로 탄을 사고 바꾼 뒤(클릭, 4 · 5 키는 보유 탄 순환) 1 · 2 · 3 키나 클릭으로 카드를 고르면 다음 웨이브가 시작됩니다</div><div id="cards"></div><div id="gup"></div></div></div>
+<div id="perk" hidden><div class="box"><h2 id="perkh">강화 선택</h2><div class="lab">부품으로 레벨 강화와 탄 교체를 한 뒤(클릭, 4 · 5 키는 보유 탄 순환) 1 · 2 · 3 키나 클릭으로 카드를 고르면 다음 웨이브가 시작됩니다</div><div id="cards"></div><div id="gup"></div></div></div>
 <div id="set" hidden><div class="box"><h2>설정</h2><div class="lab">버튼을 누른 뒤 바꿀 키를 누르세요 (Esc 취소)</div><div id="binds"></div>
 <label>마우스 감도 <span id="sensv"></span><input type="range" id="sens" min=".2" max="3" step=".05"></label>
 <div style="text-align:center"><button id="setx">닫기</button><button id="setdef" class="ghost">기본값</button></div></div></div>
@@ -311,13 +311,13 @@ function dropPickup(type,x,z){const m=new THREE.Mesh(pkGeo,pkMats[type]);m.castS
 const P={pos:new V3(),vy:0,yaw:0,pitch:0,hp:100,ground:true,vel:new V3(),slideT:0,slideCd:0,slideV:new V3(),camH:1.62};
 const G={mode:'menu',wave:0,toSpawn:0,spawnT:0,inter:0,score:0,kills:0};
 let LO=[0,11];try{const v=JSON.parse(localStorage.getItem('dustline-lo'));if(Array.isArray(v)&&v.length==2&&v.every(i=>WEP[i]))LO=v}catch(e){}
-const PK={},PC={},AM=[],OWN=[],UP=new V3(0,1,0);
+const PK={},PC={},AM=[],OWN=[],UL=[],UP=new V3(0,1,0);
 let wi=0,ammo=[],res=[],burstN=0,burstT=0,spin=0,slotT=0,cool=0,reloadT=0,firing=false,aiming=false,kick=0,sway=new THREE.Vector2(),bobT=0,hitT=0,vigT=0,bannerT=0,locked=false,dragging=false;
 const keys={};
 function reset(){
   enemies.concat(corpses.map(c=>c.e)).forEach(disposeE);enemies.length=corpses.length=0;
   shots.forEach(s=>scene.remove(s.m));shots.length=0;rockets.forEach(r=>scene.remove(r.m));rockets.length=0;pickups.forEach(p=>scene.remove(p.m));pickups.length=0;
-  Object.assign(PK,{dmg:1,rate:1,mag:1,rel:1,spd:1,leech:0,spread:1,crit:0,boom:1,self:1,combo:0,drop:0});for(const k in PC)delete PC[k];WEP.forEach((w,i)=>{AM[i]='std';OWN[i]=new Set(['std'])});
+  Object.assign(PK,{dmg:1,rate:1,mag:1,rel:1,spd:1,leech:0,spread:1,crit:0,boom:1,self:1,combo:0,drop:0});for(const k in PC)delete PC[k];WEP.forEach((w,i)=>{UL[i]=1;AM[i]='std';OWN[i]=new Set(['std'])});
   Object.assign(P,{max:100,vy:0,yaw:0,pitch:0,hp:100,slideT:0,slideCd:0,camH:1.62});P.pos.set(0,0,0);P.vel.set(0,0,0);
   Object.assign(G,{scrap:0,wave:0,toSpawn:0,spawnT:0,inter:1.5,score:0,kills:0,combo:0,comboT:0,bestCombo:0});
   ammo=WEP.map(w=>w.mag);res=WEP.map(w=>w.res||0);wi=LO[0];drawSlots();slotT=3;burstN=0;spin=0;reloadT=0;cool=0;
@@ -343,21 +343,21 @@ function shoot(chain){
   const w=WEP[wi];if(reloadT>0||(cool>0&&!chain))return;
   if(ammo[wi]<1){burstN=0;if(!chain){sfx('empty');cool=.25;reload()}return}
   ammo[wi]--;shotSnd(w);
-  if(!chain){cool=(w.spin?w.rate*(1-.72*spin):w.rate)*PK.rate;if(w.burst){burstN=w.burst-1;burstT=.065}}
+  if(!chain){cool=(w.spin?w.rate*(1-.72*spin):w.rate)*PK.rate/(1+.06*glv(wi));if(w.burst){burstN=w.burst-1;burstT=.065}}
   camera.updateMatrixWorld();camera.getWorldDirection(fwd);rgt.setFromMatrixColumn(camera.matrixWorld,0);upv.setFromMatrixColumn(camera.matrixWorld,1);
   const targets=solids.concat(enemies.map(e=>e.g)),muz=new V3(.22,-.2,-1).applyMatrix4(camera.matrixWorld),sp=(aiming?(w.ads??w.spread*.35):w.spread)*PK.spread;
   let hitAny=false,crit=false;
   const am=AM[wi];let blasts=0;
-  const hitE=(e,h,mult=1)=>{const c=!!h.object.userData.crit,dm=w.dmg*PK.dmg*mult*(c?(w.crit||2)+PK.crit:1)*(h.distance>40&&!w.zoom?.7:1);hurtEnemy(e,dm,c);if(w.slow)e.slow=w.slow;
+  const hitE=(e,h,mult=1)=>{const c=!!h.object.userData.crit,dm=w.dmg*PK.dmg*(1+.12*glv(wi))*mult*(c?(w.crit||2)+PK.crit:1)*(h.distance>40&&!w.zoom?.7:1);hurtEnemy(e,dm,c);if(w.slow)e.slow=w.slow;
     ammoHit(am,e,h.point,dm);
     hitAny=true;crit=crit||c;burst(h.point,w.slow?0x9be8ff:c?0xff4020:0xfff0c0,4,3,.3,1)};
   for(let k=0;k<(w.pel||1);k++){
     const d=fwd.clone().addScaledVector(rgt,rand(-sp,sp)).addScaledVector(upv,rand(-sp,sp)).normalize();
     if(w.proj){const m=new THREE.Mesh(w.grav?gnGeo:rkGeo,w.grav?gnMat:rkMat);m.position.copy(camera.position).addScaledVector(d,.6).addScaledVector(upv,-.15);scene.add(m);
-      rockets.push({m,v:d.clone().multiplyScalar(w.proj),grav:w.grav||0,life:6,ex:{dmg:w.dmg*PK.dmg,boom:w.boom*PK.boom*(AM[wi]=='exp'?1.3:1),am:AM[wi]},self:.3*PK.self});continue}
+      rockets.push({m,v:d.clone().multiplyScalar(w.proj),grav:w.grav||0,life:6,ex:{dmg:w.dmg*PK.dmg*(1+.12*glv(wi)),boom:w.boom*PK.boom*(AM[wi]=='exp'?1.3:1),am:AM[wi]},self:.3*PK.self});continue}
     ray.set(camera.position,d);ray.far=250;const hs=ray.intersectObjects(targets,true);
     let h=hs[0];
-    if(am=='exp'&&h&&blasts++<2)miniBoom(h.point,w.dmg*PK.dmg*.4);
+    if(am=='exp'&&h&&blasts++<2)miniBoom(h.point,w.dmg*PK.dmg*(1+.12*glv(wi))*.4);
     if(w.pierce||am=='pierce'){const seen=new Set();h=null;for(const x of hs){const e=x.object.userData.enemy;if(!e){h=x;break}if(!seen.has(e)){seen.add(e);hitE(e,x)}}}
     const end=h?h.point:camera.position.clone().addScaledVector(d,250);
     if(k<4)tracer(muz,end,am!='std'?AMI[am].col:w.col,(w.w||.025)/.025);
@@ -388,7 +388,7 @@ function explode(p,w,self=.3){
   burst(p,0xffa040,40,9,1);burst(p,0x3a3a40,20,6,1.4);boomL.position.copy(p);boomL.intensity=6;sfx('boom');
   for(const e of [...enemies]){const q=e.g.position.clone();q.y+=e.type=='drone'?0:1.1;const d=q.distanceTo(p);if(d<w.boom){const dm=w.dmg*(1-d/w.boom*.6);hurtEnemy(e,dm,false);if(w.am)ammoHit(w.am,e,p,dm*.4)}}
   const d=p.distanceTo(tmp.set(P.pos.x,P.pos.y+.9,P.pos.z));if(d<w.boom)hurt(Math.round(w.dmg*self*(1-d/w.boom)),p)}
-const magOf=i=>Math.round(WEP[i].mag*PK.mag);
+const glv=i=>UL[i]-1,magOf=i=>Math.round(WEP[i].mag*PK.mag*(1+.1*glv(i)));
 function reload(){const w=WEP[wi];if(w.regen||reloadT>0||ammo[wi]>=magOf(wi)||res[wi]<=0)return;reloadT=w.rel*PK.rel;sfx('reload')}
 function switchW(i){if(i==null||i==wi||G.mode!='play')return;wi=i;reloadT=0;burstN=0;spin=0;cool=.3;kick=-1.5;slotT=2;
   drawSlots()}
@@ -425,11 +425,13 @@ function openPerks(){G.mode='perk';firing=false;aiming=false;dragging=false;burs
 function pickPerk(i){const p=perkOpts[i];if(!p||G.mode!='perk')return;p.f();PC[p.id]=(PC[p.id]||0)+1;
   $('perk').hidden=true;G.mode='play';G.inter=3;sfx('pick');if(!locked)lock()}
 const ammoFor=i=>AMMO.filter(a=>!(WEP[i].proj&&a.hit));
-function drawGup(){$('gup').innerHTML=`<h3>탄 교체 · 보유 부품 ${G.scrap}</h3>`+LO.map((i,k)=>`<div class="gu"><b>[${k+4}] ${WEP[i].name}</b><div class="chips">${ammoFor(i).map(a=>{const own=OWN[i].has(a.id);
-  return `<button data-w="${i}" data-a="${a.id}" class="${AM[i]==a.id?'on':''}"${!own&&G.scrap<a.cost?' disabled':''}><b>${a.n}</b><small>${a.d}</small><small>${AM[i]==a.id?'장착 중':own?'보유':'부품 '+a.cost}</small></button>`}).join('')}</div></div>`).join('')}
+function drawGup(){$('gup').innerHTML=`<h3>총기 강화 · 보유 부품 ${G.scrap}</h3>`+LO.map((i,k)=>{const c=upCost(i),mx=UL[i]>=10;return `<div class="gu"><div class="lvrow"><span><b>${WEP[i].name} Lv.${UL[i]}${mx?' (최대)':''}</b><small>레벨당 피해 +12% · 연사 +6% · 탄창 +10%</small></span><button data-u="${i}"${mx||G.scrap<c?' disabled':''}>레벨 강화 · 부품 ${c}</button></div><div class="lab">[${k+4}] 탄 교체</div><div class="chips">${ammoFor(i).map(a=>{const own=OWN[i].has(a.id);
+  return `<button data-w="${i}" data-a="${a.id}" class="${AM[i]==a.id?'on':''}"${!own&&G.scrap<a.cost?' disabled':''}><b>${a.n}</b><small>${a.d}</small><small>${AM[i]==a.id?'장착 중':own?'보유':'부품 '+a.cost}</small></button>`}).join('')}</div></div>`}).join('')}
+const upCost=i=>15*UL[i];
+function upgrade(i){const c=upCost(i);if(G.mode!='perk'||UL[i]>=10||G.scrap<c)return;G.scrap-=c;UL[i]++;ammo[i]=Math.max(ammo[i],magOf(i));sfx('reload');drawGup()}
 function setAmmo(i,id){const a=AMI[id];if(G.mode!='perk'||!a)return;if(!OWN[i].has(id)){if(G.scrap<a.cost)return;G.scrap-=a.cost;OWN[i].add(id);sfx('pick')}else sfx('reload');AM[i]=id;drawGup()}
 function cycleAmmo(i){if(i==null)return;const o=ammoFor(i).filter(a=>OWN[i].has(a.id));setAmmo(i,o[(o.findIndex(a=>a.id==AM[i])+1)%o.length].id)}
-$('gup').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)setAmmo(+b.dataset.w,b.dataset.a)});
+$('gup').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'),u=e.target.closest('button[data-u]');if(b)setAmmo(+b.dataset.w,b.dataset.a);if(u)upgrade(+u.dataset.u)});
 $('cards').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickPerk(+b.dataset.i)});
 function trySlide(){if(P.ground&&P.slideT<=0&&P.slideCd<=0&&down('sprint')&&!aiming&&P.vel.lengthSq()>50){P.slideT=.8;P.slideV.set(P.vel.x,0,P.vel.z).normalize().multiplyScalar(13);sfx('slide')}}
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -536,7 +538,7 @@ function update(dt){
   // hud
   G.comboT-=dt;if(G.comboT<=0)G.combo=0;set('combo',G.combo>1?`x${Math.min(G.combo,5)} · ${G.combo}콤보`:'');
   set('wave',G.wave);set('left','남은 적 '+(enemies.length+G.toSpawn));set('score',G.score);set('hpt',Math.ceil(P.hp));
-  $('hpf').style.width=P.hp/P.max*100+'%';{const b=enemies.find(e=>e.boss);$('bossb').style.display=b?'':'none';if(b){set('bossn',b.boss);$('bossf').style.width=Math.max(0,b.hp/b.maxhp*100)+'%'}}set('scrap','부품 '+G.scrap);set('wname',WEP[wi].name+(AM[wi]!='std'?' · '+AMI[AM[wi]].n:'')+(reloadT>0?' · 재장전 중':''));set('wtag',WEP[wi].tag);set('ammo',Math.floor(ammo[wi]));set('res',WEP[wi].regen?'충전식':res[wi]);
+  $('hpf').style.width=P.hp/P.max*100+'%';{const b=enemies.find(e=>e.boss);$('bossb').style.display=b?'':'none';if(b){set('bossn',b.boss);$('bossf').style.width=Math.max(0,b.hp/b.maxhp*100)+'%'}}set('scrap','부품 '+G.scrap);set('wname',WEP[wi].name+' Lv.'+UL[wi]+(AM[wi]!='std'?' · '+AMI[AM[wi]].n:'')+(reloadT>0?' · 재장전 중':''));set('wtag',WEP[wi].tag);set('ammo',Math.floor(ammo[wi]));set('res',WEP[wi].regen?'충전식':res[wi]);
 }
 
 // ---------- loop ----------
