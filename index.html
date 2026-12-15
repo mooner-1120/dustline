@@ -61,7 +61,7 @@ button:hover{background:#ffa05c}button:disabled{opacity:.6;cursor:wait}button:fo
   <div id="bossb" style="display:none"><div id="bossn"></div><div id="bossbar"><div id="bossf"></div></div></div>
   <div class="tr"><div class="lab">점수</div><div class="big" id="score">0</div><div id="combo" style="font-size:24px;font-weight:700;color:#ffb36b"></div></div>
   <div class="bl"><div class="lab">체력 <span id="hpt">100</span></div><div id="bar"><div id="hpf" style="width:100%"></div></div></div>
-  <div class="br"><div class="lab" id="wname">펄스 라이플</div><div class="lab" id="wtag" style="font-size:13px;opacity:.65"></div><div class="big"><span id="ammo">30</span><span style="font-size:22px;opacity:.7"> / <span id="res">180</span></span></div></div>
+  <div class="br"><div class="lab" id="wname">펄스 라이플</div><div class="lab" id="wtag" style="font-size:13px;opacity:.65"></div><div class="big"><span id="ammo">30</span><span style="font-size:22px;opacity:.7"> / <span id="res">180</span></span></div><div class="lab" id="gnd" style="font-size:14px;color:#ffb36b"></div></div>
   <div id="banner"></div>
   <div id="slots"></div>
 </div>
@@ -316,7 +316,7 @@ let wi=0,ammo=[],res=[],burstN=0,burstT=0,spin=0,slotT=0,cool=0,reloadT=0,firing
 const keys={};
 function reset(){
   enemies.concat(corpses.map(c=>c.e)).forEach(disposeE);enemies.length=corpses.length=0;
-  shots.forEach(s=>scene.remove(s.m));shots.length=0;rockets.forEach(r=>scene.remove(r.m));rockets.length=0;pickups.forEach(p=>scene.remove(p.m));pickups.length=0;
+  shots.forEach(s=>scene.remove(s.m));shots.length=0;rockets.forEach(r=>scene.remove(r.m));rockets.length=0;pickups.forEach(p=>scene.remove(p.m));pickups.length=0;fires.forEach(f=>scene.remove(f.m));fires.length=0;THR.forEach((t,i)=>GN[i]=t.c);gi=0;gCd=0;
   Object.assign(PK,{dmg:1,rate:1,mag:1,rel:1,spd:1,leech:0,spread:1,crit:0,boom:1,self:1,combo:0,drop:0});for(const k in PC)delete PC[k];WEP.forEach((w,i)=>{UL[i]=1;AM[i]='std';OWN[i]=new Set(['std'])});
   Object.assign(P,{max:100,vy:0,yaw:0,pitch:0,hp:100,slideT:0,slideCd:0,camH:1.62});P.pos.set(0,0,0);P.vel.set(0,0,0);
   Object.assign(G,{scrap:0,wave:0,toSpawn:0,spawnT:0,inter:1.5,score:0,kills:0,combo:0,comboT:0,bestCombo:0});
@@ -388,6 +388,20 @@ function explode(p,w,self=.3){
   burst(p,0xffa040,40,9,1);burst(p,0x3a3a40,20,6,1.4);boomL.position.copy(p);boomL.intensity=6;sfx('boom');
   for(const e of [...enemies]){const q=e.g.position.clone();q.y+=e.type=='drone'?0:1.1;const d=q.distanceTo(p);if(d<w.boom){const dm=w.dmg*(1-d/w.boom*.6);hurtEnemy(e,dm,false);if(w.am)ammoHit(w.am,e,p,dm*.4)}}
   const d=p.distanceTo(tmp.set(P.pos.x,P.pos.y+.9,P.pos.z));if(d<w.boom)hurt(Math.round(w.dmg*self*(1-d/w.boom)),p)}
+// secondary throwables: G throws, T cycles
+const THR=[
+ {n:'세열 수류탄',c:3,mat:0x4a5a3a,fuse:1.8,ex:{dmg:150,boom:5.5}},
+ {n:'화염병',c:2,mat:0xc8501a,fire:1,ex:{dmg:30,boom:3,am:'fire'}},
+ {n:'냉각 수류탄',c:2,mat:0x9be8ff,fuse:1.4,ex:{dmg:35,boom:7,am:'ice'}},
+ {n:'집속 수류탄',c:1,mat:0x7a2a2a,cluster:1,ex:{dmg:60,boom:4}}],gMats=THR.map(t=>new THREE.MeshStandardMaterial({color:t.mat,emissive:t.mat,emissiveIntensity:.25}));
+let gi=0,gCd=0;const GN=[],fires=[],fireGeo=new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2),fireMat=new THREE.MeshBasicMaterial({color:0xff6a20,transparent:true,opacity:.45,depthWrite:false});
+function lob(p,v,t,ex,life){const m=new THREE.Mesh(gnGeo,gMats[THR.indexOf(t)]);m.position.copy(p);scene.add(m);rockets.push({m,v,grav:12,life,ex,self:.3*PK.self,t,bounce:!!t.fuse||ex.small})}
+function throwG(){if(gCd>0||G.mode!='play')return;if(GN[gi]<1){sfx('empty');gCd=.3;return}
+  const t=THR[gi];GN[gi]--;gCd=.7;camera.getWorldDirection(fwd);const v=fwd.clone().multiplyScalar(17);v.y+=4;
+  lob(camera.position.clone().addScaledVector(fwd,.5),v,t,{...t.ex,dmg:t.ex.dmg*PK.dmg,boom:t.ex.boom*PK.boom},t.fuse||6);sfx('reload')}
+function popG(r,p){const t=r.t;
+  if(t.fire&&!r.ex.small){const f={p:p.clone().setY(.05),r:3.5*PK.boom,t:5,m:new THREE.Mesh(fireGeo,fireMat.clone())};f.m.position.copy(f.p);f.m.scale.setScalar(f.r);scene.add(f.m);fires.push(f)}
+  if(t.cluster&&!r.ex.small)for(let k=0;k<6;k++)lob(p.clone().setY(p.y+.3),new V3(rand(-6,6),rand(5,8),rand(-6,6)),t,{dmg:r.ex.dmg*.75,boom:3,small:1},rand(.6,1.1))}
 const glv=i=>UL[i]-1,magOf=i=>Math.round(WEP[i].mag*PK.mag*(1+.1*glv(i)));
 function reload(){const w=WEP[wi];if(w.regen||reloadT>0||ammo[wi]>=magOf(wi)||res[wi]<=0)return;reloadT=w.rel*PK.rel;sfx('reload')}
 function switchW(i){if(i==null||i==wi||G.mode!='play')return;wi=i;reloadT=0;burstN=0;spin=0;cool=.3;kick=-1.5;slotT=2;
@@ -398,7 +412,7 @@ const drawSlots=()=>$('slots').innerHTML=LO.map((i,k)=>`<i class="${i==wi?'on':'
 // ---------- input ----------
 addEventListener('keydown',e=>{keys[e.code]=true;if(G.mode=='perk'){const m=/^(Digit|Numpad)([1-5])$/.exec(e.code);if(m){e.preventDefault();m[2]<4?pickPerk(m[2]-1):cycleAmmo(LO[m[2]-4])}return}
   if(G.mode!='play')return;const c=e.code;
-  if(c==BIND.reload)reload();if(c==BIND.w1)switchW(LO[0]);if(c==BIND.w2)switchW(LO[1]);if(c==BIND.swap)switchW(other());if(c==BIND.slide&&!e.repeat)trySlide();
+  if(c==BIND.reload)reload();if(c==BIND.w1)switchW(LO[0]);if(c==BIND.w2)switchW(LO[1]);if(c==BIND.swap)switchW(other());if(c==BIND.slide&&!e.repeat)trySlide();if(c==BIND.throw&&!e.repeat)throwG();if(c==BIND.gcycle)gi=(gi+1)%THR.length;
   if(Object.values(BIND).includes(c))e.preventDefault()});
 // upgrades offered between waves (stackable; max = stack cap)
 const PERKS=[
@@ -525,20 +539,25 @@ function update(dt){
   }
   for(let i=rockets.length-1;i>=0;i--){const r=rockets[i],p=r.m.position;r.life-=dt;r.v.y-=r.grav*dt;
     const sp=r.v.length();ray.set(p,tmp.copy(r.v).normalize());ray.far=sp*dt+.1;const h=ray.intersectObjects(solids.concat(enemies.map(e=>e.g)),true)[0];
-    if(h||r.life<=0){explode(h?h.point.addScaledVector(tmp,-.3):p.clone(),r.ex,r.self);scene.remove(r.m);rockets.splice(i,1);continue}
-    p.addScaledVector(r.v,dt);r.m.lookAt(tmp.copy(p).add(r.v));if(Math.random()<.7)burst(p,r.grav?0x8a7a6a:0xffb060,1,.4,.35,.3)}
+    if(h&&r.bounce&&!h.object.userData.enemy&&r.life>0){const n=h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):UP;r.v.reflect(n).multiplyScalar(.4);p.copy(h.point).addScaledVector(n,.12);continue}
+    if(h||r.life<=0){if(r.t)popG(r,h?h.point.clone().addScaledVector(tmp,-.3):p.clone());explode(h?h.point.addScaledVector(tmp,-.3):p.clone(),r.ex,r.self);scene.remove(r.m);rockets.splice(i,1);continue}
+    p.addScaledVector(r.v,dt);if(r.t){r.m.rotation.x+=dt*8;continue}r.m.lookAt(tmp.copy(p).add(r.v));if(Math.random()<.7)burst(p,r.grav?0x8a7a6a:0xffb060,1,.4,.35,.3)}
+  gCd-=dt;for(let i=fires.length-1;i>=0;i--){const f=fires[i];f.t-=dt;f.m.material.opacity=.45*Math.min(1,f.t);
+    if(Math.random()<dt*30)burst(f.p.clone().add(new V3(rand(-f.r,f.r)*.7,0,rand(-f.r,f.r)*.7)),0xff6a20,1,.8,.5,2.5);
+    for(const e of enemies)if(Math.hypot(e.g.position.x-f.p.x,e.g.position.z-f.p.z)<f.r&&e.type!='drone'){e.burn=Math.max(e.burn||0,1);e.burnD=Math.max(e.burnD||0,45*PK.dmg)}
+    if(f.t<=0){scene.remove(f.m);fires.splice(i,1)}}
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;s.m.position.addScaledVector(s.v,dt);
     const hit=s.m.position.distanceTo(camera.position)<.65||s.m.position.distanceTo(tmp.set(P.pos.x,P.pos.y+.8,P.pos.z))<.6;
     if(hit)hurt(s.dmg||9,s.from);if(hit||s.life<=0||inBox(s.m.position)){if(!hit)burst(s.m.position,0xff4020,5,2,.3);scene.remove(s.m);s.m.geometry.dispose();shots.splice(i,1)}}
   for(let i=pickups.length-1;i>=0;i--){const k=pickups[i];k.life-=dt;k.m.rotation.y+=dt*2;k.m.position.y=.8+Math.sin(k.life*3)*.15;
     const take=Math.hypot(k.m.position.x-P.pos.x,k.m.position.z-P.pos.z)<1.4&&P.pos.y<2;
-    if(take){if(k.type=='hp')P.hp=Math.min(P.max,P.hp+35);else WEP.forEach((w,i)=>{if(!w.regen)res[i]+=i==wi?w.mag*2:Math.ceil(w.mag/2)});sfx('pick')}
+    if(take){if(k.type=='hp')P.hp=Math.min(P.max,P.hp+35);else WEP.forEach((w,i)=>{if(!w.regen)res[i]+=i==wi?w.mag*2:Math.ceil(w.mag/2)});if(Math.random()<.5){const j=Math.random()*THR.length|0;GN[j]=Math.min(GN[j]+1,THR[j].c+2)}sfx('pick')}
     if(take||k.life<=0){scene.remove(k.m);pickups.splice(i,1)}}
 
   // hud
   G.comboT-=dt;if(G.comboT<=0)G.combo=0;set('combo',G.combo>1?`x${Math.min(G.combo,5)} · ${G.combo}콤보`:'');
   set('wave',G.wave);set('left','남은 적 '+(enemies.length+G.toSpawn));set('score',G.score);set('hpt',Math.ceil(P.hp));
-  $('hpf').style.width=P.hp/P.max*100+'%';{const b=enemies.find(e=>e.boss);$('bossb').style.display=b?'':'none';if(b){set('bossn',b.boss);$('bossf').style.width=Math.max(0,b.hp/b.maxhp*100)+'%'}}set('scrap','부품 '+G.scrap);set('wname',WEP[wi].name+' Lv.'+UL[wi]+(AM[wi]!='std'?' · '+AMI[AM[wi]].n:'')+(reloadT>0?' · 재장전 중':''));set('wtag',WEP[wi].tag);set('ammo',Math.floor(ammo[wi]));set('res',WEP[wi].regen?'충전식':res[wi]);
+  $('hpf').style.width=P.hp/P.max*100+'%';{const b=enemies.find(e=>e.boss);$('bossb').style.display=b?'':'none';if(b){set('bossn',b.boss);$('bossf').style.width=Math.max(0,b.hp/b.maxhp*100)+'%'}}set('scrap','부품 '+G.scrap);set('wname',WEP[wi].name+' Lv.'+UL[wi]+(AM[wi]!='std'?' · '+AMI[AM[wi]].n:'')+(reloadT>0?' · 재장전 중':''));set('wtag',WEP[wi].tag);set('ammo',Math.floor(ammo[wi]));set('gnd',`[${kname(BIND.throw)}] ${THR[gi].n} ×${GN[gi]}  ·  [${kname(BIND.gcycle)}] 교체`);set('res',WEP[wi].regen?'충전식':res[wi]);
 }
 
 // ---------- loop ----------
@@ -556,15 +575,15 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if(G.mode!='menu'){renderer.clearDepth();renderer.render(gunScene,gunCam)}}
 reset();
 // settings: key bindings + sensitivity
-const ACT={fwd:'앞으로',back:'뒤로',left:'왼쪽',right:'오른쪽',sprint:'달리기',jump:'점프',slide:'슬라이딩 (달리는 중)',reload:'재장전',w1:'무기 1',w2:'무기 2',swap:'무기 바꾸기'};
-const DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sprint:'ShiftLeft',jump:'Space',slide:'KeyC',reload:'KeyR',w1:'Digit1',w2:'Digit2',swap:'KeyQ'};
+const ACT={fwd:'앞으로',back:'뒤로',left:'왼쪽',right:'오른쪽',sprint:'달리기',jump:'점프',slide:'슬라이딩 (달리는 중)',reload:'재장전',w1:'무기 1',w2:'무기 2',swap:'무기 바꾸기',throw:'보조 무기 던지기',gcycle:'보조 무기 교체'};
+const DEF={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sprint:'ShiftLeft',jump:'Space',slide:'KeyC',reload:'KeyR',w1:'Digit1',w2:'Digit2',swap:'KeyQ',throw:'KeyG',gcycle:'KeyT'};
 let BIND={...DEF},SENS=1,waitA=null;
 try{const v=JSON.parse(localStorage.getItem('dustline-keys'));for(const a in DEF)if(v&&typeof v[a]=='string')BIND[a]=v[a];SENS=clamp(+localStorage.getItem('dustline-sens')||1,.2,3)}catch(e){}
 const down=a=>keys[BIND[a]];
 const kname=c=>({ShiftLeft:'왼쪽 Shift',ShiftRight:'오른쪽 Shift',ControlLeft:'왼쪽 Ctrl',ControlRight:'오른쪽 Ctrl',AltLeft:'왼쪽 Alt',AltRight:'오른쪽 Alt'})[c]||c.replace(/^(Key|Digit)/,'').replace(/^Arrow/,'방향키 ');
 const saveSet=()=>{try{localStorage.setItem('dustline-keys',JSON.stringify(BIND));localStorage.setItem('dustline-sens',SENS)}catch(e){}};
 function drawHelp(){const k=a=>kname(BIND[a]);
-  $('keys').innerHTML=`<b>${k('fwd')} ${k('left')} ${k('back')} ${k('right')}</b><span>이동 · ${k('sprint')} 달리기 · ${k('jump')} 점프</span><b>${k('slide')}</b><span>달리는 중 슬라이딩</span><b>마우스</b><span>조준 · 좌클릭 사격 · 우클릭 정조준</span><b>${k('reload')}</b><span>재장전</span><b>${k('w1')} / ${k('w2')} · ${k('swap')} · 휠</b><span>무기 교체</span><b>Esc</b><span>일시정지</span>`}
+  $('keys').innerHTML=`<b>${k('fwd')} ${k('left')} ${k('back')} ${k('right')}</b><span>이동 · ${k('sprint')} 달리기 · ${k('jump')} 점프</span><b>${k('slide')}</b><span>달리는 중 슬라이딩</span><b>마우스</b><span>조준 · 좌클릭 사격 · 우클릭 정조준</span><b>${k('reload')}</b><span>재장전</span><b>${k('w1')} / ${k('w2')} · ${k('swap')} · 휠</b><span>무기 교체</span><b>${k('throw')} · ${k('gcycle')}</b><span>보조 무기 던지기 · 교체</span><b>Esc</b><span>일시정지</span>`}
 function drawBinds(){$('binds').innerHTML=Object.keys(ACT).map(a=>`<span>${ACT[a]}</span><button data-a="${a}" class="${waitA==a?'wait':''}">${waitA==a?'키를 누르세요…':kname(BIND[a])}</button>`).join('');
   $('sens').value=SENS;$('sensv').textContent=SENS.toFixed(2)+'배';drawHelp()}
 $('binds').addEventListener('click',e=>{const b=e.target.closest('button');if(b){waitA=b.dataset.a;drawBinds()}});
