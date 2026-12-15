@@ -53,6 +53,9 @@ h1{font-size:clamp(40px,9vw,84px);margin:0;line-height:1;color:#ffb36b;letter-sp
 button{font:700 20px 'Chakra Petch',sans-serif;padding:14px 40px;background:#ff7a2e;color:#1d1020;border:0;cursor:pointer;min-height:44px}
 button:hover{background:#ffa05c}button:disabled{opacity:.6;cursor:wait}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .note{font-size:13px;opacity:.7;margin-top:16px}
+#lbw{margin:22px auto 0;max-width:520px;background:#0006;padding:12px 16px;text-align:left}#lbw h3{margin:0 0 8px;color:#ffb36b;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#lb{width:100%;border-collapse:collapse;font-size:14px}#lb td{padding:4px 6px;border-top:1px solid #fff2}#lb td:last-child,#lb td:nth-child(3){text-align:right;font-variant-numeric:tabular-nums}#lb tr.me{color:#ffb36b;font-weight:700}
+#nick{font:500 15px 'Chakra Petch',sans-serif;background:#0008;color:#fff1e0;border:1px solid #fff4;padding:6px 8px;width:150px}
 </style></head><body>
 <div id="hud" style="display:none">
   <svg id="cross" width="26" height="26" viewBox="0 0 26 26" stroke="#fff" stroke-width="2"><path d="M13 2v7M13 17v7M2 13h7M17 13h7"/></svg>
@@ -76,7 +79,8 @@ button:hover{background:#ffa05c}button:disabled{opacity:.6;cursor:wait}button:fo
   <div id="sub">해 질 녘 사막 고철장. 몰려오는 기계들을 막아내세요.</div>
   <div id="keys"><b>WASD</b><span>이동 · Shift 달리기 · Space 점프</span><b>마우스</b><span>조준 · 좌클릭 사격 · 우클릭 정조준</span><b>R</b><span>재장전</span><b>1 / 2 · Q/E · 휠</b><span>무기 교체</span><b>Esc</b><span>일시정지</span></div>
   <div id="pickw"><div id="pickh">무기 2정 선택 (18종 중)</div><div id="pick"></div></div>
-  <button id="go">게임 시작</button><button id="setb" class="ghost">설정</button>
+  <button id="go">게임 시작</button><button id="setb" class="ghost">설정</button><button id="quit" class="ghost" hidden>게임 끝내기</button>
+  <div id="lbw"><h3>리더보드 (이 기기) <label style="font-size:13px;color:#fff1e0;font-weight:500">이름 <input id="nick" maxlength="12"></label></h3><table id="lb"></table></div>
   <div class="note">빨간 눈(약점)을 맞히면 2배 피해 · 키보드와 마우스가 필요합니다</div>
   <div class="note">모델: Kenney Blaster Kit · RobotExpressive (Tomás Laulhé) — CC0</div>
 </div></div>
@@ -334,8 +338,12 @@ function hurt(d,from){if(G.mode!='play'||d<=0)return;P.hp-=d;vigT=1;sfx('hurt');
 if(P.hp<=0){P.hp=0;gameOver()}}
 function gameOver(title='쓰러졌습니다'){G.mode='over';firing=false;document.exitPointerLock&&document.exitPointerLock();
   let best=0;try{best=Math.max(G.score,+localStorage.getItem('dustline-best')||0);localStorage.setItem('dustline-best',best)}catch(e){best=G.score}
+  if(G.score>0){const r={n:$('nick').value.trim()||'이름 없음',s:G.score,w:G.wave,k:G.kills,t:Date.now()};LB.push(r);LB.sort((a,b)=>b.s-a.s);LB.length=Math.min(LB.length,10);lastRun=r.t;try{localStorage.setItem('dustline-lb',JSON.stringify(LB))}catch(e){}}
   showMenu(title,`웨이브 ${G.wave} · 처치 ${G.kills} · 최대 콤보 ${G.bestCombo} · 점수 ${G.score} · 최고 ${best}`,'다시 하기');drawPick()}
-function showMenu(h,sub,btn){$('menu').style.display='flex';$('pickw').style.display=G.mode=='pause'?'none':'';$('hud').style.display='none';document.querySelector('h1').textContent=h;$('sub').textContent=sub;$('go').textContent=btn}
+let LB=[],lastRun=0;try{const v=JSON.parse(localStorage.getItem('dustline-lb'));if(Array.isArray(v))LB=v}catch(e){}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+function drawLB(){$('lb').innerHTML=LB.length?LB.map((r,i)=>`<tr class="${r.t==lastRun?'me':''}"><td>${i+1}</td><td>${esc(r.n)}</td><td>웨이브 ${r.w} · 처치 ${r.k}</td><td>${r.s}</td></tr>`).join(''):'<tr><td>아직 기록이 없습니다. 첫 판을 시작해 보세요.</td></tr>'}
+function showMenu(h,sub,btn){$('quit').hidden=G.mode!='pause';$('lbw').style.display=G.mode=='pause'?'none':'';drawLB();$('menu').style.display='flex';$('pickw').style.display=G.mode=='pause'?'none':'';$('hud').style.display='none';document.querySelector('h1').textContent=h;$('sub').textContent=sub;$('go').textContent=btn}
 
 // ---------- shooting ----------
 const ray=new THREE.Raycaster(),losRay=new THREE.Raycaster(),fwd=new V3(),rgt=new V3(),upv=new V3();
@@ -390,10 +398,10 @@ function explode(p,w,self=.3){
   const d=p.distanceTo(tmp.set(P.pos.x,P.pos.y+.9,P.pos.z));if(d<w.boom)hurt(Math.round(w.dmg*self*(1-d/w.boom)),p)}
 // secondary throwables: G throws, T cycles
 const THR=[
- {n:'세열 수류탄',c:3,mat:0x4a5a3a,fuse:1.8,ex:{dmg:150,boom:5.5}},
- {n:'화염병',c:2,mat:0xc8501a,fire:1,ex:{dmg:30,boom:3,am:'fire'}},
- {n:'냉각 수류탄',c:2,mat:0x9be8ff,fuse:1.4,ex:{dmg:35,boom:7,am:'ice'}},
- {n:'집속 수류탄',c:1,mat:0x7a2a2a,cluster:1,ex:{dmg:60,boom:4}}],gMats=THR.map(t=>new THREE.MeshStandardMaterial({color:t.mat,emissive:t.mat,emissiveIntensity:.25}));
+ {n:'세열 수류탄',c:3,cost:12,d:'튕긴 뒤 터지는 큰 폭발',mat:0x4a5a3a,fuse:1.8,ex:{dmg:150,boom:5.5}},
+ {n:'화염병',c:2,cost:15,d:'5초간 불바다를 남김',mat:0xc8501a,fire:1,ex:{dmg:30,boom:3,am:'fire'}},
+ {n:'냉각 수류탄',c:2,cost:12,d:'넓은 범위의 적을 느리게 함',mat:0x9be8ff,fuse:1.4,ex:{dmg:35,boom:7,am:'ice'}},
+ {n:'집속 수류탄',c:1,cost:25,d:'작은 폭탄 6개로 흩어짐',mat:0x7a2a2a,cluster:1,ex:{dmg:60,boom:4}}],gMats=THR.map(t=>new THREE.MeshStandardMaterial({color:t.mat,emissive:t.mat,emissiveIntensity:.25}));
 let gi=0,gCd=0;const GN=[],fires=[],fireGeo=new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2),fireMat=new THREE.MeshBasicMaterial({color:0xff6a20,transparent:true,opacity:.45,depthWrite:false});
 function lob(p,v,t,ex,life){const m=new THREE.Mesh(gnGeo,gMats[THR.indexOf(t)]);m.position.copy(p);scene.add(m);rockets.push({m,v,grav:12,life,ex,self:.3*PK.self,t,bounce:!!t.fuse||ex.small})}
 function throwG(){if(gCd>0||G.mode!='play')return;if(GN[gi]<1){sfx('empty');gCd=.3;return}
@@ -439,13 +447,14 @@ function openPerks(){G.mode='perk';firing=false;aiming=false;dragging=false;burs
 function pickPerk(i){const p=perkOpts[i];if(!p||G.mode!='perk')return;p.f();PC[p.id]=(PC[p.id]||0)+1;
   $('perk').hidden=true;G.mode='play';G.inter=3;sfx('pick');if(!locked)lock()}
 const ammoFor=i=>AMMO.filter(a=>!(WEP[i].proj&&a.hit));
-function drawGup(){$('gup').innerHTML=`<h3>총기 강화 · 보유 부품 ${G.scrap}</h3>`+LO.map((i,k)=>{const c=upCost(i),mx=UL[i]>=10;return `<div class="gu"><div class="lvrow"><span><b>${WEP[i].name} Lv.${UL[i]}${mx?' (최대)':''}</b><small>레벨당 피해 +12% · 연사 +6% · 탄창 +10%</small></span><button data-u="${i}"${mx||G.scrap<c?' disabled':''}>레벨 강화 · 부품 ${c}</button></div><div class="lab">[${k+4}] 탄 교체</div><div class="chips">${ammoFor(i).map(a=>{const own=OWN[i].has(a.id);
+function drawGup(){$('gup').innerHTML=`<h3>상점 · 보유 부품 ${G.scrap}</h3>`+`<div class="gu"><div class="lab">보조 무기 구매 (종류별 최대 보유 수 있음)</div><div class="chips">${THR.map((t,j)=>{const mx=GN[j]>=t.c+3;return `<button data-g="${j}"${mx||G.scrap<t.cost?' disabled':''}><b>${t.n} ×${GN[j]}</b><small>${t.d}</small><small>${mx?'최대 보유':'1개 · 부품 '+t.cost}</small></button>`}).join('')}</div></div>`+LO.map((i,k)=>{const c=upCost(i),mx=UL[i]>=10;return `<div class="gu"><div class="lvrow"><span><b>${WEP[i].name} Lv.${UL[i]}${mx?' (최대)':''}</b><small>레벨당 피해 +12% · 연사 +6% · 탄창 +10%</small></span><button data-u="${i}"${mx||G.scrap<c?' disabled':''}>레벨 강화 · 부품 ${c}</button></div><div class="lab">[${k+4}] 탄 교체</div><div class="chips">${ammoFor(i).map(a=>{const own=OWN[i].has(a.id);
   return `<button data-w="${i}" data-a="${a.id}" class="${AM[i]==a.id?'on':''}"${!own&&G.scrap<a.cost?' disabled':''}><b>${a.n}</b><small>${a.d}</small><small>${AM[i]==a.id?'장착 중':own?'보유':'부품 '+a.cost}</small></button>`}).join('')}</div></div>`}).join('')}
 const upCost=i=>15*UL[i];
 function upgrade(i){const c=upCost(i);if(G.mode!='perk'||UL[i]>=10||G.scrap<c)return;G.scrap-=c;UL[i]++;ammo[i]=Math.max(ammo[i],magOf(i));sfx('reload');drawGup()}
 function setAmmo(i,id){const a=AMI[id];if(G.mode!='perk'||!a)return;if(!OWN[i].has(id)){if(G.scrap<a.cost)return;G.scrap-=a.cost;OWN[i].add(id);sfx('pick')}else sfx('reload');AM[i]=id;drawGup()}
 function cycleAmmo(i){if(i==null)return;const o=ammoFor(i).filter(a=>OWN[i].has(a.id));setAmmo(i,o[(o.findIndex(a=>a.id==AM[i])+1)%o.length].id)}
-$('gup').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'),u=e.target.closest('button[data-u]');if(b)setAmmo(+b.dataset.w,b.dataset.a);if(u)upgrade(+u.dataset.u)});
+$('gup').addEventListener('click',e=>{const b=e.target.closest('button[data-a]'),u=e.target.closest('button[data-u]');if(b)setAmmo(+b.dataset.w,b.dataset.a);if(u)upgrade(+u.dataset.u);const g=e.target.closest('button[data-g]');if(g)buyG(+g.dataset.g)});
+function buyG(j){const t=THR[j];if(G.mode!='perk'||GN[j]>=t.c+3||G.scrap<t.cost)return;G.scrap-=t.cost;GN[j]++;sfx('pick');drawGup()}
 $('cards').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pickPerk(+b.dataset.i)});
 function trySlide(){if(P.ground&&P.slideT<=0&&P.slideCd<=0&&down('sprint')&&!aiming&&P.vel.lengthSq()>50){P.slideT=.8;P.slideV.set(P.vel.x,0,P.vel.z).normalize().multiplyScalar(13);sfx('slide')}}
 addEventListener('keyup',e=>keys[e.code]=false);
@@ -551,7 +560,7 @@ function update(dt){
     if(hit)hurt(s.dmg||9,s.from);if(hit||s.life<=0||inBox(s.m.position)){if(!hit)burst(s.m.position,0xff4020,5,2,.3);scene.remove(s.m);s.m.geometry.dispose();shots.splice(i,1)}}
   for(let i=pickups.length-1;i>=0;i--){const k=pickups[i];k.life-=dt;k.m.rotation.y+=dt*2;k.m.position.y=.8+Math.sin(k.life*3)*.15;
     const take=Math.hypot(k.m.position.x-P.pos.x,k.m.position.z-P.pos.z)<1.4&&P.pos.y<2;
-    if(take){if(k.type=='hp')P.hp=Math.min(P.max,P.hp+35);else WEP.forEach((w,i)=>{if(!w.regen)res[i]+=i==wi?w.mag*2:Math.ceil(w.mag/2)});if(Math.random()<.5){const j=Math.random()*THR.length|0;GN[j]=Math.min(GN[j]+1,THR[j].c+2)}sfx('pick')}
+    if(take){if(k.type=='hp')P.hp=Math.min(P.max,P.hp+35);else WEP.forEach((w,i)=>{if(!w.regen)res[i]+=i==wi?w.mag*2:Math.ceil(w.mag/2)});if(Math.random()<.5){const j=Math.random()*THR.length|0;GN[j]=Math.min(GN[j]+1,THR[j].c+3)}sfx('pick')}
     if(take||k.life<=0){scene.remove(k.m);pickups.splice(i,1)}}
 
   // hud
@@ -590,6 +599,8 @@ $('binds').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 addEventListener('keydown',e=>{if(!waitA)return;e.preventDefault();e.stopImmediatePropagation();
   if(e.code!='Escape'){const o=Object.keys(BIND).find(a=>BIND[a]==e.code);if(o)BIND[o]=BIND[waitA];BIND[waitA]=e.code;saveSet()}waitA=null;drawBinds()},true);
 $('sens').addEventListener('input',e=>{SENS=+e.target.value;$('sensv').textContent=SENS.toFixed(2)+'배';saveSet()});
+$('quit').addEventListener('click',()=>{if(G.mode=='pause')gameOver('게임 종료')});
+$('nick').value=localStorage.getItem('dustline-name')||'';$('nick').addEventListener('input',e=>{try{localStorage.setItem('dustline-name',e.target.value)}catch(x){}});drawLB();
 $('setb').addEventListener('click',()=>{$('set').hidden=false;drawBinds()});
 $('setx').addEventListener('click',()=>{waitA=null;$('set').hidden=true});
 $('setdef').addEventListener('click',()=>{BIND={...DEF};SENS=1;saveSet();drawBinds()});
